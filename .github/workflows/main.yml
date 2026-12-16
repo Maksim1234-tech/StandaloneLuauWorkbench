@@ -1,0 +1,38 @@
+
+name: Build Windows EXE and DLL
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Build Windows application
+        shell: pwsh
+        run: |
+          .\build-windows.ps1
+
+      - name: Package binaries
+        shell: pwsh
+        run: |
+          if (!(Test-Path ".\dist")) {
+            throw "Build did not create the dist folder."
+          }
+
+          Compress-Archive `
+            -Path ".\dist\*" `
+            -DestinationPath ".\StandaloneLuauWorkbench-Windows-x64.zip" `
+            -Force
+
+      - name: Upload compiled files
+        uses: actions/upload-artifact@v4
+        with:
+          name: StandaloneLuauWorkbench-Windows-x64
+          path: StandaloneLuauWorkbench-Windows-x64.zip
