@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <!-- Set these in a user property sheet or in the VS project properties. -->
+    <LuauRoot Condition="'$(LuauRoot)'==''">$(SolutionDir)..\third_party\luau</LuauRoot>
+    <LuauLibDir Condition="'$(LuauLibDir)'==''">$(SolutionDir)..\third_party\luau\lib\x64</LuauLibDir>
+  </PropertyGroup>
+</Project>
