@@ -41,7 +41,7 @@
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>$(LuauLibDir);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>Luau.VM.lib;Luau.Compiler.lib;Luau.Ast.lib;Luau.Common.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>Luau.VM.lib;Luau.Compiler.lib;Luau.Ast.lib;Luau.Common.lib;Luau.Bytecode.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
