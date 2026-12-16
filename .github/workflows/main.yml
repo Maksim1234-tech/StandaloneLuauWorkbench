@@ -4,7 +4,8 @@ name: Build Windows EXE and DLL
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
 
 jobs:
   build:
@@ -20,21 +21,34 @@ jobs:
           repository: luau-lang/luau
           path: third_party/luau
 
+      - name: Configure Luau
+        shell: pwsh
+        run: |
+          cmake -S third_party/luau -B third_party/luau/build `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DLUAU_BUILD_CLI=OFF `
+            -DLUAU_BUILD_TESTS=OFF
+
       - name: Build Luau libraries
         shell: pwsh
         run: |
-          cmake -S third_party/luau -B third_party/luau/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build third_party/luau/build `
+            --config Release `
+            --target Luau.VM Luau.Compiler Luau.Ast Luau.Common Luau.Bytecode
 
-          cmake --build third_party/luau/build --config Release --target Luau.VM Luau.Compiler Luau.Ast Luau.Common
-
+      - name: Copy Luau libraries
+        shell: pwsh
+        run: |
           $destination = "third_party/luau/lib/x64"
+
           New-Item -ItemType Directory -Force -Path $destination | Out-Null
 
           $names = @(
             "Luau.VM.lib",
             "Luau.Compiler.lib",
             "Luau.Ast.lib",
-            "Luau.Common.lib"
+            "Luau.Common.lib",
+            "Luau.Bytecode.lib"
           )
 
           foreach ($name in $names) {
@@ -45,7 +59,8 @@ jobs:
               throw "Missing compiled library: $name"
             }
 
-            Copy-Item $found.FullName $destination
+            Copy-Item $found.FullName $destination -Force
+            Write-Host "Copied $name"
           }
 
       - name: Build Windows application
@@ -53,15 +68,25 @@ jobs:
         run: |
           .\build-windows.ps1
 
+      - name: Verify binaries
+        shell: pwsh
+        run: |
+          if (!(Test-Path ".\dist")) {
+            throw "dist folder was not created"
+          }
+
+          Get-ChildItem ".\dist" -Recurse
+
       - name: Package binaries
         shell: pwsh
         run: |
-          Compress-Archive -Path ".\dist\*" `
-            -DestinationPath ".\StandaloneLuauWorkbench-Windows-x64.zip" -Force
+          Compress-Archive `
+            -Path ".\dist\*" `
+            -DestinationPath ".\StandaloneLuauWorkbench-Windows-x64.zip" `
+            -Force
 
       - name: Upload compiled files
         uses: actions/upload-artifact@v4
         with:
           name: StandaloneLuauWorkbench-Windows-x64
           path: StandaloneLuauWorkbench-Windows-x64.zip
-
