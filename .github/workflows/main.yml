@@ -11,8 +11,42 @@ jobs:
     runs-on: windows-2022
 
     steps:
-      - name: Checkout source
+      - name: Checkout workbench
         uses: actions/checkout@v4
+
+      - name: Checkout official Luau
+        uses: actions/checkout@v4
+        with:
+          repository: luau-lang/luau
+          path: third_party/luau
+
+      - name: Build Luau libraries
+        shell: pwsh
+        run: |
+          cmake -S third_party/luau -B third_party/luau/build -DCMAKE_BUILD_TYPE=Release
+
+          cmake --build third_party/luau/build --config Release --target Luau.VM Luau.Compiler Luau.Ast Luau.Common
+
+          $destination = "third_party/luau/lib/x64"
+          New-Item -ItemType Directory -Force -Path $destination | Out-Null
+
+          $names = @(
+            "Luau.VM.lib",
+            "Luau.Compiler.lib",
+            "Luau.Ast.lib",
+            "Luau.Common.lib"
+          )
+
+          foreach ($name in $names) {
+            $found = Get-ChildItem "third_party/luau/build" -Filter $name -Recurse |
+              Select-Object -First 1
+
+            if (!$found) {
+              throw "Missing compiled library: $name"
+            }
+
+            Copy-Item $found.FullName $destination
+          }
 
       - name: Build Windows application
         shell: pwsh
@@ -22,17 +56,12 @@ jobs:
       - name: Package binaries
         shell: pwsh
         run: |
-          if (!(Test-Path ".\dist")) {
-            throw "Build did not create the dist folder."
-          }
-
-          Compress-Archive `
-            -Path ".\dist\*" `
-            -DestinationPath ".\StandaloneLuauWorkbench-Windows-x64.zip" `
-            -Force
+          Compress-Archive -Path ".\dist\*" `
+            -DestinationPath ".\StandaloneLuauWorkbench-Windows-x64.zip" -Force
 
       - name: Upload compiled files
         uses: actions/upload-artifact@v4
         with:
           name: StandaloneLuauWorkbench-Windows-x64
           path: StandaloneLuauWorkbench-Windows-x64.zip
+
